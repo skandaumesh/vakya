@@ -40,6 +40,9 @@ data class ComposeResult(
     val latencyMs: Int,
 )
 
+/** The keyboard's grammar check: [fixed] is the message as it should read; [changed] is false when it was fine. */
+data class FixResult(val fixed: String, val changed: Boolean)
+
 /** Jarvis's answer to a spoken command. */
 data class JarvisResult(
     /** What Jarvis heard. */

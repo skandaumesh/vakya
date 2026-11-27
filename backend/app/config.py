@@ -76,5 +76,9 @@ TTS_TIMEOUT = float(os.environ.get("VAKYA_TTS_TIMEOUT", "6"))
 # Lines each phone may have spoken through /speak per day on the shared key (0 = no limit).
 VOICE_DAILY_LIMIT = int(os.environ.get("VAKYA_VOICE_DAILY_LIMIT", "300"))
 
+# Grammar checks each phone may have per day on the shared key (0 = no limit). The keyboard
+# checks as you type, so this is counted apart from AI replies.
+FIX_DAILY_LIMIT = int(os.environ.get("VAKYA_FIX_DAILY_LIMIT", "500"))
+
 # Seconds before a model call is abandoned; a late suggestion is useless.
 LLM_TIMEOUT = float(os.environ.get("VAKYA_LLM_TIMEOUT", "15"))

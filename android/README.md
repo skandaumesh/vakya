@@ -28,6 +28,17 @@ Plain HTTP is only allowed for these local addresses. A deployed server must use
 
 In the panel, the pill at the top sets who this person is (friend, client, professor and so on). The row below switches style: Mine, Pro, Short or Friendly. Notes Vakya remembers about each contact (promises, deadlines, prices) appear on the main screen; long-press a note to delete it.
 
+## The Vakya Keyboard (0.10)
+
+`keyboard/VakyaKeyboard.kt` is an input method: a full keyboard (letters with a number row, two symbol pages, emoji, double-space full stop, slide the space bar to move the cursor, hold it to switch keyboards) with Vakya in the strip above the keys:
+
+- **✨ Reply** answers the chat. Who it answers comes from `keyboard/ChatSource.kt`: the chat open on screen when Vakya's Accessibility is on, else a message copied in the last few minutes, else the latest message notifications from the same app. Several sources show as chips to switch between, with the style chips.
+- **✍ Write** sends what's in the box to `/compose` and shows it written out in every style (or ideas, for "pickup line").
+- **✓ Fix** sends it to `/fix`. While typing, after a pause (1.3 s after a finished word, 2.2 s mid-word, 3+ words), the corrected sentence is offered across the strip; tap it to replace the text. Off with "Check grammar as I type".
+- Spelling suggestions for the word being typed come from the phone's own spell checker.
+
+Password, email, web address, number and incognito fields get the keys only: nothing is read or sent. The round ✨ bubble over chats is off by default now (Settings → "Also show the round ✨ bubble").
+
 ## Friday (0.9)
 
 The launcher opens `ui/CommandCenterActivity`. Friday's flow for one command:

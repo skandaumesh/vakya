@@ -27,6 +27,20 @@ MAX_WAIT_S = 12
 _max_wait: ContextVar[float | None] = ContextVar("max_wait", default=None)
 
 
+# Small, frequent jobs (a grammar check while typing) go to the provider's fast model first.
+_fast: ContextVar[bool] = ContextVar("fast", default=False)
+
+
+@contextmanager
+def fast_model():
+    """Inside this block, the provider's fast model is tried first."""
+    token = _fast.set(True)
+    try:
+        yield
+    finally:
+        _fast.reset(token)
+
+
 @contextmanager
 def no_waiting():
     """Inside this block, a rate-limited model is skipped instead of waited for."""
@@ -108,6 +122,7 @@ class OpenAICompatProvider:
         stt_model: str | None = None,
         model_extra: dict[str, dict] | None = None,
         tts_model: str | None = None,
+        fast_model: str | None = None,
     ):
         # Per-model request options that override `extra` (models differ in what they accept).
         self.model_extra = model_extra or {}
@@ -117,6 +132,7 @@ class OpenAICompatProvider:
         self.vision_model = vision_model
         self.stt_model = stt_model
         self.tts_model = tts_model
+        self.fast_model = fast_model
         # Tried in order when the one before is rate-limited. On Groq every model
         # has its own free allowance, so a fallback adds capacity, not just retries.
         self.models = [model, *(fallback_models or [])]
@@ -145,8 +161,11 @@ class OpenAICompatProvider:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user_content}]
         started = time.perf_counter()
         limited: RateLimited | None = None
+        models = self.models
+        if _fast.get() and self.fast_model in models:
+            models = [self.fast_model] + [m for m in models if m != self.fast_model]
         for _round in range(2):
-            for model in self.models:
+            for model in models:
                 if self._cooldown_until.get(model, 0) > time.monotonic():
                     continue
                 try:

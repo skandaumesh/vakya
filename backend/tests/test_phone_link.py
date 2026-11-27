@@ -19,7 +19,11 @@ def test_keep_linked_reapplies_until_cancelled(monkeypatch):
 
     async def run_briefly():
         task = asyncio.create_task(phone_link.keep_linked(8000, interval=0.01))
-        await asyncio.sleep(0.1)
+        # Until it has re-applied a few times (a busy machine may need longer than 0.1 s).
+        for _ in range(200):
+            if len(calls) >= 3:
+                break
+            await asyncio.sleep(0.01)
         task.cancel()
 
     asyncio.run(run_briefly())

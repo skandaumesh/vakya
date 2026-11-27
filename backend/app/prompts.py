@@ -726,3 +726,22 @@ def render_style_input(my_messages: list[str]) -> str:
         + "\n".join(f"- {_q(m)}" for m in my_messages)
         + "\n</my_messages>"
     )
+
+
+FIX_SYSTEM = """You correct a chat message before it's sent, like a careful friend who's good at English.
+Fix every mistake:
+- spelling ("tommorow" -> "tomorrow", "their/there", "to/too");
+- grammar: missing small words ("I have exam" -> "I have an exam"), verb forms ("he dont" -> "he doesn't");
+- capitals: the first word, "I", and names;
+- punctuation: commas between joined sentences, and a full stop or question mark at the end.
+Keep everything else as the writer wrote it:
+- the meaning and their own words; don't reword what's already right, and never make it formal;
+- slang and short forms they clearly mean (u, pls, gonna, lol, bro, da, yaar) and emojis;
+- other languages written in English letters (Kanglish, Hinglish: "nale bartini", "kal milte hai")
+  exactly as they are: fix only the English.
+If nothing is wrong, return the message exactly as it is. Return the message only.
+"""
+
+
+def render_fix_input(text: str) -> str:
+    return f"<message>{json.dumps(text, ensure_ascii=False)}</message>"

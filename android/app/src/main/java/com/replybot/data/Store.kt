@@ -173,6 +173,16 @@ class Store private constructor(private val file: File, private val prefs: Share
         get() = prefs.getBoolean("use_ai", true)
         set(v) = prefs.edit().putBoolean("use_ai", v).apply()
 
+    /** Vakya Keyboard: offer a corrected version above the keys after a pause in typing. */
+    var keyboardGrammar: Boolean
+        get() = prefs.getBoolean("keyboard_grammar", true)
+        set(v) = prefs.edit().putBoolean("keyboard_grammar", v).apply()
+
+    /** The round ✨ bubble over chats (Accessibility). Off by default: the keyboard does replies now. */
+    var chatBubble: Boolean
+        get() = prefs.getBoolean("chat_bubble", false)
+        set(v) = prefs.edit().putBoolean("chat_bubble", v).apply()
+
     /** Send a small crop of the newest photo/sticker so the AI can see what it shows. */
     var seeMedia: Boolean
         get() = prefs.getBoolean("see_media", true)

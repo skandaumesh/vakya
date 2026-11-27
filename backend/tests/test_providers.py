@@ -223,3 +223,14 @@ def test_style_traits_schema_works_too():
               "emoji_habits": "none", "punctuation_and_casing": "lower", "avoid": []}
     out, _ = run(make([(json.dumps(traits), "stop")])[0], fmt=StyleTraits)
     assert out.language_mix == "English"
+
+
+def test_quick_jobs_try_the_fast_model_first():
+    from app.providers.openai_compat import fast_model
+
+    p, calls = make([(json.dumps(GOOD), "stop"), (json.dumps(GOOD), "stop")],
+                    fallback_models=["small"], fast_model="small")
+    with fast_model():
+        run(p)
+    run(p)
+    assert [c["model"] for c in calls.calls] == ["small", "m"]

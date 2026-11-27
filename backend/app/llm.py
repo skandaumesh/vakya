@@ -8,6 +8,7 @@ from . import config
 from .errors import LLMError, LLMRefusal, MissingCredentials, ProviderTimeout, ProviderUnavailable, RateLimited
 from .prompts import (
     COMPOSE_SYSTEM,
+    FIX_SYSTEM,
     FRIEND_ONLY_WORDS,
     briefing_kind,
     jarvis_system,
@@ -21,6 +22,7 @@ from .prompts import (
     compose_mix,
     is_idea_request,
     render_compose_input,
+    render_fix_input,
     render_jarvis_input,
     wants_notifications,
     render_style_input,
@@ -29,7 +31,7 @@ from .prompts import (
     wants_english,
 )
 from .providers import active_provider
-from .providers.openai_compat import no_waiting
+from .providers.openai_compat import fast_model, no_waiting
 from .quick import quick_plan
 from .recall import recall
 from .schemas import (
@@ -39,6 +41,9 @@ from .schemas import (
     ComposeRequest,
     ComposeResponse,
     ComposeVariant,
+    FixOutput,
+    FixRequest,
+    FixResponse,
     JarvisPlan,
     JarvisRequest,
     JarvisResponse,
@@ -517,3 +522,26 @@ def _profile_changes(plan: JarvisPlan, req: JarvisRequest) -> tuple[list[str], l
     wanted = {f.strip().lower() for f in plan.forget}
     forget = [p for p in req.profile if p.strip().lower() in wanted]
     return remember, forget
+
+
+# ---------- Grammar (the keyboard) ----------
+
+
+def _same_message(a: str, b: str) -> bool:
+    return " ".join(a.split()) == " ".join(b.split())
+
+
+async def fix_text(req: FixRequest) -> FixResponse:
+    """Spelling and grammar of a message being typed. Quick or not at all: on the fast model,
+    and a busy model is skipped rather than waited for (a late fix is no use)."""
+    started = time.perf_counter()
+    with fast_model(), no_waiting():
+        out, _ = await _parse(FIX_SYSTEM, render_fix_input(req.text), FixOutput,
+                              max_tokens=min(1500, 300 + len(req.text)))
+    fixed = strip_slurs(out.fixed.strip()) or req.text
+    # Keep what the writer had around it (a trailing space while typing) when nothing changed.
+    changed = not _same_message(fixed, req.text)
+    return FixResponse(
+        fixed=fixed if changed else req.text, changed=changed,
+        latency_ms=int((time.perf_counter() - started) * 1000),
+    )

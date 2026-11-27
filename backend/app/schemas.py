@@ -377,3 +377,19 @@ class SpeakRequest(BaseModel):
 
 class SpeakResponse(BaseModel):
     audio: str = Field(description="Base64 WAV.")
+
+
+class FixRequest(BaseModel):
+    """A message being typed, to check before it's sent (the Vakya keyboard)."""
+
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class FixOutput(BaseModel):
+    fixed: str = Field(description="The message with its mistakes fixed; exactly the same if nothing was wrong.")
+
+
+class FixResponse(BaseModel):
+    fixed: str
+    changed: bool = Field(description="False when the message was already fine.")
+    latency_ms: int

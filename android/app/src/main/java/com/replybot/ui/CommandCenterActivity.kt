@@ -296,9 +296,9 @@ class CommandCenterActivity : Activity() {
 
         // Reply assistant.
         col.addView(kit.card().apply {
-            addView(kit.heading("Reply assistant", "vakya"))
-            addView(kit.text("Reply suggestions in your style inside WhatsApp, your texting style, the server, your own Groq key, Friday's voice and privacy.", 13f))
-            addView(kit.button("Open reply assistant & settings", primary = false) {
+            addView(kit.heading("Vakya Keyboard", "replies & grammar"))
+            addView(kit.text("Type with Vakya in any app: ✨ Reply suggests answers, ✍ Write turns rough words into a proper message in every style, ✓ Fix corrects your grammar as you type. Set it up, plus your texting style, the server and privacy:", 13f))
+            addView(kit.button("Keyboard & reply settings", primary = false) {
                 startActivity(Intent(this@CommandCenterActivity, MainActivity::class.java))
             })
         })

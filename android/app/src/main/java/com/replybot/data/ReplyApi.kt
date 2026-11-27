@@ -28,6 +28,12 @@ class ReplyApi(
     /** Speech to text, then the AI and maybe a compose or suggest call: allow more time. */
     fun jarvis(body: JSONObject): JarvisResult = parseJarvis(request("POST", "/jarvis", body, readTimeoutMs = 60_000))
 
+    /** The Vakya keyboard: spelling and grammar of the message being typed. Quick, or not at all. */
+    fun fix(text: String): FixResult {
+        val j = request("POST", "/fix", JSONObject().put("text", text.take(2000)), readTimeoutMs = 8_000, connectTimeoutMs = 4_000)
+        return FixResult(j.optString("fixed", text), j.optBoolean("changed"))
+    }
+
     /** A line in Friday's natural voice (a WAV). Short waits: if the server is slow, the phone says it itself. */
     fun speak(text: String, voice: String): ByteArray {
         val j = request(

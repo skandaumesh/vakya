@@ -106,6 +106,20 @@
                 android:resource="@xml/accessibility_config" />
         </service>
 
+        <!-- The Vakya Keyboard: replies, write-it-better and grammar fixes in any app. -->
+        <service
+            android:name="com.replybot.keyboard.VakyaKeyboard"
+            android:exported="true"
+            android:label="@string/keyboard_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
         <!-- "Let Friday see notifications" (Settings → Notification access). -->
         <service
             android:name="com.replybot.jarvis.NotificationWatcher"

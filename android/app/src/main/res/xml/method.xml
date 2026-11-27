@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Vakya Keyboard (keyboard/VakyaKeyboard.kt). Its settings live in Vakya's reply settings. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.replybot.ui.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:label="@string/keyboard_subtype"
+        android:imeSubtypeLocale="en_IN"
+        android:imeSubtypeMode="keyboard" />
+</input-method>

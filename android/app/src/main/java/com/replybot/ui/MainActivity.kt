@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
@@ -55,6 +56,7 @@ class MainActivity : Activity() {
     private lateinit var store: Store
 
     private lateinit var serviceStatus: TextView
+    private lateinit var keyboardStatus: TextView
     private lateinit var jarvisToggle: CheckBox
     private lateinit var fridayAccess: TextView
     /** For "Hear her": made on first use (loading the voice takes a moment). */
@@ -142,9 +144,33 @@ class MainActivity : Activity() {
         }
         col.addView(headerCard)
 
-        // 1. Assistant Card
+        // 1. The Vakya Keyboard: replies, write-it-better and grammar fixes, in any app.
+        val keyboardCard = glassCard().apply {
+            addView(cardHeading("Vakya Keyboard", "01 KEYBOARD"))
+            addView(text(
+                "Type with Vakya in any app. ✨ Reply suggests answers to the chat, ✍ Write turns your rough words " +
+                    "into a proper message in every style, ✓ Fix corrects spelling and grammar, and while you type it " +
+                    "offers the corrected sentence above the keys: tap it to use it.",
+                14f,
+            ))
+            keyboardStatus = text("", 14f, bold = true).apply { setPadding(0, px(10), 0, 0) }
+            addView(keyboardStatus)
+            addView(glassButton("1. Turn on Vakya Keyboard", primary = true) { turnOnKeyboard() })
+            addView(glassButton("2. Switch to Vakya Keyboard", primary = false) {
+                getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+            })
+            addView(glassCheckBox("Check grammar as I type (after a pause; never in password or private fields)", store.keyboardGrammar) {
+                store.keyboardGrammar = it
+            })
+            addView(glassCheckBox("Also show the round ✨ bubble in chats (needs Accessibility)", store.chatBubble) {
+                store.chatBubble = it
+            })
+        }
+        col.addView(keyboardCard)
+
+        // 2. Accessibility: optional for replies (better ✨ Reply), needed for Friday.
         val card1 = glassCard().apply {
-            addView(cardHeading("Turn on the assistant", "01 ASSISTANT"))
+            addView(cardHeading("Read the open chat", "OPTIONAL · ACCESSIBILITY"))
             serviceStatus = text("", 14f)
             addView(serviceStatus)
             addView(glassButton("Turn on in Accessibility settings", primary = true) { showDisclosure() })
@@ -465,14 +491,49 @@ class MainActivity : Activity() {
     private fun render() {
         val on = serviceEnabled()
         serviceStatus.text = if (on) {
-            "✅ On. Open a chat in WhatsApp and tap the round Vakya bubble above the message box."
+            "✅ On. The keyboard's ✨ Reply reads the chat on screen, and Friday can see and use your phone."
         } else {
-            "Off. Vakya needs the Accessibility permission to read the chat on screen and type your reply."
+            "Off. The keyboard still works: ✨ Reply uses your message notifications or a message you copy. " +
+                "Turn this on for the best replies (it reads the open chat), and for Friday."
         }
+        renderKeyboard()
         restrictedHelp.visibility = if (!on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) View.VISIBLE else View.GONE
         renderFriday()
         renderStyle()
         renderContacts()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Back from the keyboard picker (no onResume for a dialog).
+        if (hasFocus) renderKeyboard()
+    }
+
+    /** 0: not turned on, 1: on but another keyboard is in use, 2: in use. */
+    private fun keyboardState(): Int {
+        val imm = getSystemService(InputMethodManager::class.java) ?: return 0
+        val id = imm.enabledInputMethodList.firstOrNull { it.packageName == packageName }?.id ?: return 0
+        val current = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+        return if (current == id) 2 else 1
+    }
+
+    private fun renderKeyboard() {
+        if (!::keyboardStatus.isInitialized) return
+        keyboardStatus.text = when (keyboardState()) {
+            0 -> "Off. Tap 1, switch on \"Vakya Keyboard\", then come back here."
+            1 -> "On, but another keyboard is in use. Tap 2 and pick Vakya Keyboard."
+            else -> "✅ In use. Open any chat and start typing."
+        }
+    }
+
+    /** What the keyboard sends and when, before Android's own warning about keyboards. */
+    private fun turnOnKeyboard() {
+        AlertDialog.Builder(this)
+            .setTitle("How the Vakya Keyboard uses your typing")
+            .setMessage(R.string.keyboard_disclosure)
+            .setPositiveButton("Continue") { _, _ -> startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+            .setNegativeButton("Not now", null)
+            .show()
     }
 
     private fun serviceEnabled(): Boolean {

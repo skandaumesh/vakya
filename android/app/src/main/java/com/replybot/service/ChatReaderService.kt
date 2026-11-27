@@ -155,7 +155,8 @@ class ChatReaderService : AccessibilityService(), Overlay.Callbacks {
         }
         val wasShowing = overlay.isShowing
         val anchor = ChatReader.bounds(found.second)
-        overlay.showBubble(anchor)
+        // The ✨ bubble only if the user wants it as well as the keyboard.
+        if (store.chatBubble) overlay.showBubble(anchor) else overlay.hideBubble()
         overlay.movePanel(anchor)
         if (!wasShowing) {
             main.removeCallbacks(watchdog)
@@ -354,6 +355,15 @@ class ChatReaderService : AccessibilityService(), Overlay.Callbacks {
         val pkg = root.packageName?.toString() ?: return null
         if (pkg !in SUPPORTED || pkg !in store.enabledApps || !pkg.startsWith("com.whatsapp")) return null
         return root.findAccessibilityNodeInfosByViewId("$pkg:id/entry").firstOrNull()?.let { pkg to it }
+    }
+
+    /** The open chat for the Vakya keyboard's ✨ Reply: (app, title, messages), or null when no chat is open. */
+    fun keyboardChat(): Triple<String, String, List<ChatMsg>>? {
+        val root = rootInActiveWindow ?: return null
+        val (pkg, box) = chatBox() ?: return null
+        val snap = ChatReader.read(root, box, pkg, ChatReader.bounds(root))
+        val title = snap.title ?: return null
+        return Triple(pkg, title, snap.messages)
     }
 
     /** What's on screen for Jarvis: the app, and the open chat (title and messages) if there is one. */

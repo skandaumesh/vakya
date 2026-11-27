@@ -16,6 +16,8 @@ from .prompts import clean_draft
 from .schemas import (
     ComposeRequest,
     ComposeResponse,
+    FixRequest,
+    FixResponse,
     JarvisRequest,
     JarvisResponse,
     SpeakRequest,
@@ -42,7 +44,7 @@ async def lifespan(_: FastAPI):
 # In production the interactive API docs (/docs, /redoc, /openapi.json) are hidden:
 # no need to show strangers how to call the server.
 _docs = {} if config.SHOW_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-app = FastAPI(title="Vakya", version="0.9.1", lifespan=lifespan, **_docs)
+app = FastAPI(title="Vakya", version="0.10.0", lifespan=lifespan, **_docs)
 
 
 def require_app_key(x_vakya_key: str | None = Header(default=None)) -> None:
@@ -77,19 +79,27 @@ async def health():
     return {"ok": True, "version": app.version, "model": providers.describe()}
 
 
+# Daily allowances on the shared key, counted apart: AI replies, Friday's spoken lines, and
+# grammar checks while typing (frequent and small).
+_BUCKETS = {
+    "": (lambda: config.DAILY_LIMIT, "AI replies"),
+    "voice": (lambda: config.VOICE_DAILY_LIMIT, "spoken lines"),
+    "fix": (lambda: config.FIX_DAILY_LIMIT, "grammar checks"),
+}
+
+
 @contextmanager
-def _ai_access(request: Request, groq_key: str | None, device: str | None, spoken: bool = False):
+def _ai_access(request: Request, groq_key: str | None, device: str | None, bucket: str = ""):
     """Use the phone's own Groq key if it sent one (no limit); otherwise count this
-    request against the phone's daily share of the shared key. [spoken]: a line for Friday's
-    voice, counted apart from AI replies."""
+    request against the phone's daily share of the shared key, in its [bucket]."""
     token = None
-    limit = config.VOICE_DAILY_LIMIT if spoken else config.DAILY_LIMIT
+    limit_of, what = _BUCKETS[bucket]
+    limit = limit_of()
     if groq_key and groq_key.strip():
         token = providers.use_for_request(providers.user_groq_provider(groq_key.strip()))
     elif limit:
         who = device or (request.client.host if request.client else "unknown")
-        if not usage.take(("voice:" if spoken else "") + who, limit):
-            what = "spoken lines" if spoken else "AI replies"
+        if not usage.take((f"{bucket}:" if bucket else "") + who, limit):
             raise DailyLimitReached(
                 f"You've used today's {limit} free {what}. Add your own free Groq key "
                 "in Vakya for unlimited replies, or try again tomorrow."
@@ -175,11 +185,24 @@ async def speak(
     x_vakya_device: str | None = Header(default=None),
 ):
     """A line in Friday's natural voice (the greeting, a reminder). 503: say it on the phone."""
-    with _ai_access(request, x_groq_key, x_vakya_device, spoken=True):
+    with _ai_access(request, x_groq_key, x_vakya_device, bucket="voice"):
         audio = await voice.speak(req.text, req.voice)
     if audio is None:
         raise HTTPException(status_code=503, detail="Friday's natural voice isn't available right now")
     return SpeakResponse(audio=base64.b64encode(audio).decode())
+
+
+@app.post("/fix", response_model=FixResponse, dependencies=[Depends(require_app_key)])
+async def fix(
+    req: FixRequest,
+    request: Request,
+    x_groq_key: str | None = Header(default=None),
+    x_vakya_device: str | None = Header(default=None),
+):
+    """The Vakya keyboard: spelling and grammar of the message being typed."""
+    log.info("fix chars=%d", len(req.text))  # size only, never the text
+    with _ai_access(request, x_groq_key, x_vakya_device, bucket="fix"):
+        return await llm.fix_text(req)
 
 
 @app.post("/style-card", response_model=StyleCard, dependencies=[Depends(require_app_key)])

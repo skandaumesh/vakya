@@ -24,6 +24,8 @@ PRESETS = {
         # Friday's natural voice (Orpheus). The Groq account must accept its terms once:
         # console.groq.com/playground?model=canopylabs%2Forpheus-v1-english
         "tts_model": "canopylabs/orpheus-v1-english",
+        # Quick jobs (checking grammar while you type) go here first: faster, own allowance.
+        "fast_model": "openai/gpt-oss-20b",
         "json_mode": "schema",
         "max_tokens_param": "max_completion_tokens",
         # gpt-oss thinks before answering; keep it short so replies stay fast.
@@ -117,6 +119,7 @@ def _build(name: str, primary: bool):
         vision_model=override(config.VISION_MODEL) or preset.get("vision_model"),
         stt_model=preset.get("stt_model"),
         tts_model=preset.get("tts_model"),
+        fast_model=preset.get("fast_model"),
     )
 
 
@@ -207,5 +210,6 @@ def user_groq_provider(api_key: str):
             vision_model=preset.get("vision_model"),
             stt_model=preset.get("stt_model"),
             tts_model=preset.get("tts_model"),
+            fast_model=preset.get("fast_model"),
         )
     return _user_providers[fingerprint]
